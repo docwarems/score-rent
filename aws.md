@@ -33,7 +33,7 @@ I heard about SES and wondered if I could sent via it, rather than my private e-
 - Each email address used as "from", "sender" or the like must be registered as identity in SES.
 - when working in sandbox also each "to" adress must be registered unless using the AWS mailbox simulator (not tested yet)
 
-### Register email adress
+### Register email address
 
 - Configuration / Identities
 - AWS will send a verification email - click the link to verify
