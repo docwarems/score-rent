@@ -775,23 +775,27 @@ module.exports.userSearch_post = async (req: any, res: any) => {
 module.exports.updateUser_post = async (req: any, res: any) => {
   const { id, email, active, voice } = req.body;
 
-  let user = await User.findOne({ id });
-  if (user) {
-    // console.log("user found");
+  try {
+    const user = await User.findOne({ id });
+    if (!user) {
+      return res
+        .status(404)
+        .json({ errors: `Benutzer mit Id ${id} nicht gefunden` });
+    }
     // store a missing email as undefined: the unique sparse index would reject a second ""
     user.set("email", email || undefined);
     user.active = !!active;
     user.voice = voice;
-    user = await user.save();
-    if (user) {
-      res.status(201).json({ updateUser: user });
-    } else {
+    const updateUser = await user.save();
+    res.status(201).json({ updateUser });
+  } catch (error: any) {
+    console.error(`Error updating user ${id}:`, error);
+    if (error.code === 11000) {
       return res
-        .status(500)
-        .json({ message: `error saving user with Id ${id}` });
+        .status(400)
+        .json({ errors: "Diese E-Mail Adresse ist bereits in Verwendung" });
     }
-  } else {
-    return res.status(500).json({ message: `user not found with Id ${id}` }); // TODO: 4xx error
+    res.status(500).json({ errors: "Fehler beim Speichern des Benutzers" });
   }
 };
 

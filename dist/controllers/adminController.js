@@ -675,25 +675,28 @@ module.exports.userSearch_post = (req, res) => __awaiter(void 0, void 0, void 0,
 });
 module.exports.updateUser_post = (req, res) => __awaiter(void 0, void 0, void 0, function* () {
     const { id, email, active, voice } = req.body;
-    let user = yield User_1.User.findOne({ id });
-    if (user) {
-        // console.log("user found");
+    try {
+        const user = yield User_1.User.findOne({ id });
+        if (!user) {
+            return res
+                .status(404)
+                .json({ errors: `Benutzer mit Id ${id} nicht gefunden` });
+        }
         // store a missing email as undefined: the unique sparse index would reject a second ""
         user.set("email", email || undefined);
         user.active = !!active;
         user.voice = voice;
-        user = yield user.save();
-        if (user) {
-            res.status(201).json({ updateUser: user });
-        }
-        else {
-            return res
-                .status(500)
-                .json({ message: `error saving user with Id ${id}` });
-        }
+        const updateUser = yield user.save();
+        res.status(201).json({ updateUser });
     }
-    else {
-        return res.status(500).json({ message: `user not found with Id ${id}` }); // TODO: 4xx error
+    catch (error) {
+        console.error(`Error updating user ${id}:`, error);
+        if (error.code === 11000) {
+            return res
+                .status(400)
+                .json({ errors: "Diese E-Mail Adresse ist bereits in Verwendung" });
+        }
+        res.status(500).json({ errors: "Fehler beim Speichern des Benutzers" });
     }
 });
 // Code similar to checkouts_post
