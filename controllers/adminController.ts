@@ -619,7 +619,15 @@ export async function checkouts_vue(
             scoreExtId: score.extId,
             signature: score.signature,
             scoreState: score.state,
-            user: { id: checkout.userId, name: userName, namePlusVoice, email },
+            user: {
+              id: checkout.userId,
+              name: userName,
+              namePlusVoice,
+              email,
+              voice: user?.voice,
+              active: user?.active ?? true,
+              exists: !!user, // false if there is no user record for the checkout's user id
+            },
           });
         }
       }
@@ -775,22 +783,41 @@ module.exports.userSearch_post = async (req: any, res: any) => {
 module.exports.updateUser_post = async (req: any, res: any) => {
   const { id, email, active, voice } = req.body;
 
-  let user = await User.findOne({ id });
-  if (user) {
-    // console.log("user found");
-    user.email = email;
+  try {
+    const user = await User.findOne({ id });
+    if (!user) {
+      return res
+        .status(404)
+        .json({ errors: `Benutzer mit Id ${id} nicht gefunden` });
+    }
+    // store a missing email as undefined: the unique sparse index would reject a second ""
+    user.set("email", email || undefined);
+    // An address entered by an admin counts as verified. Not for manually registered users:
+    // they share a common password until they set their own by password reset, which verifies them.
+    if (user.email && user.isModified("email") && !user.isManuallyRegistered) {
+      user.isVerified = true;
+      user.verificationToken = undefined;
+    }
     user.active = !!active;
     user.voice = voice;
-    user = await user.save();
-    if (user) {
-      res.status(201).json({ updateUser: user });
-    } else {
+    await user.save();
+    // return only the edited fields, not the whole user including the password hash
+    res.status(201).json({
+      updateUser: {
+        id: user.id,
+        email: user.email,
+        active: user.active,
+        voice: user.voice,
+      },
+    });
+  } catch (error: any) {
+    console.error(`Error updating user ${id}:`, error);
+    if (error.code === 11000) {
       return res
-        .status(500)
-        .json({ message: `error saving user with Id ${id}` });
+        .status(400)
+        .json({ errors: "Diese E-Mail Adresse ist bereits in Verwendung" });
     }
-  } else {
-    return res.status(500).json({ message: `user not found with Id ${id}` }); // TODO: 4xx error
+    res.status(500).json({ errors: "Fehler beim Speichern des Benutzers" });
   }
 };
 

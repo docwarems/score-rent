@@ -5,6 +5,7 @@ module.exports.checkouts_get = async (req: any, res: any) => {
   res.render("checkouts-vue", {
     admin: false,
     signatures: JSON.stringify(await getScoreTypes()),
+    voiceOptions: JSON.stringify([]), // users can only be edited by admins
     filter: JSON.stringify({ signature: SIGNATURE_ALL.id, checkedOut: false }),
     checkouts: undefined,
     error: undefined,

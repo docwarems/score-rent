@@ -4,6 +4,7 @@
 
 <%- include('components/DataTable.vue.ejs'); %>
 <%- include('components/EditModal.vue.ejs'); %>
+<%- include('components/UserEditModal.vue.ejs'); %>
 
 <h1>Ausleihen</h1>
   
@@ -43,29 +44,14 @@
     </div>
 
 
-    <!-- The user details modal -->
-    <div
-        class="w3-modal"
-        :style="{ display: showUserDetailsModal ? 'block' : 'none' }"
-    >
-        <div class="w3-modal-content">
-        <div class="w3-container">
-            <span @click="closeUserDetails" class="w3-button w3-display-topright">&times;</span>
-            <p>{{ userDetailsName }}</p>
-            <table class="w3-table-all" id="checkoutsTable">
-            <tr>
-                <th>E-Mail</th>
-                <th>Registriert am</th>
-            </tr>
-            <tr>
-                <td class="userDetailsEmail">{{ userDetailsEmail }}</td>
-                <td class="userDetailsRegisterDate">{{userDetailsRegisterDate }}</td>
-            </tr>
-            </table>
-            <p></p>    
-        </div>
-        </div>
-    </div>  
+    <!-- edit user modal -->
+    <user-edit-modal
+        :show="showEditUserModal"
+        :user="editedUser"
+        :voice-options="voiceOptions"
+        @close="closeEditUser"
+        @updated="handleUserUpdated"
+    ></user-edit-modal>
 
     <!-- foto modal -->
     <div class="w3-modal" :style="{ display: showFotoDialog ? 'block' : 'none' }">
@@ -125,7 +111,8 @@
 const app = Vue.createApp({
     components: {
         DataTable,
-        EditModal
+        EditModal,
+        UserEditModal
     },
     data() {
         const signatures = JSON.parse('<%- signatures %>');
@@ -134,6 +121,7 @@ const app = Vue.createApp({
             checkoutsApiPath: '<%- checkoutsApiPath || "/admin/checkouts-vue" %>',
             signature: signatures.length > 1 ? signatures[1].id : "",
             signatures: signatures,
+            voiceOptions: JSON.parse('<%- voiceOptions %>'),
             filter: JSON.parse('<%- filter %>'),
             checkouts: undefined,
             checkedOut: JSON.parse('<%- filter %>').checkedOut,
@@ -145,10 +133,8 @@ const app = Vue.createApp({
             error: '',
             SIGNATURE_ALL: { id: 'ALL', name: 'Alle'},
             userNamePlusVoice: '',
-            showUserDetailsModal: false,
-            userDetailsName: '',
-            userDetailsEmail: '',
-            userDetailsRegisterDate: 'TODO',
+            showEditUserModal: false,
+            editedUser: null,
             editCheckoutId: '',
             editCheckoutScoreId: '',
             editCheckoutComment: '',
@@ -229,7 +215,7 @@ const app = Vue.createApp({
     methods: {
         handleCellClick({ row, column }) {
             if (column.key === 'userName') {
-                this.userDetails(row.user);
+                this.editUser(row.user);
             } else if (column.key === 'checkoutTimestamp') {
                 this.editCheckout(row);
             } else if (column.key === 'fotoAction') {
@@ -239,13 +225,23 @@ const app = Vue.createApp({
         handleFilteredRowsChange(count) {
             this.filteredCheckoutCount = count;
         },
-        userDetails(user) {
-            this.userDetailsName = user.name;
-            this.userDetailsEmail = user.email;
-            this.showUserDetailsModal = true;
+        editUser(user) {
+            this.editedUser = user;
+            this.showEditUserModal = true;
         },
-        closeUserDetails() {
-            this.showUserDetailsModal = false;
+        closeEditUser() {
+            this.showEditUserModal = false;
+        },
+        handleUserUpdated(updatedUser) {
+            // A user can have several checkouts, each row has its own user object
+            for (const { user } of this.checkouts) {
+                if (user.id === updatedUser.id) {
+                    user.email = updatedUser.email;
+                    user.active = updatedUser.active;
+                    user.voice = updatedUser.voice;
+                    user.namePlusVoice = `${user.name} (${user.voice ?? '?'})`;
+                }
+            }
         },
         editCheckout(checkout) {
             this.showEditCheckoutModalSuccess = false;
