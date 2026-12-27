@@ -693,8 +693,16 @@ module.exports.updateUser_post = (req, res) => __awaiter(void 0, void 0, void 0,
         user.set("email", email || undefined);
         user.active = !!active;
         user.voice = voice;
-        const updateUser = yield user.save();
-        res.status(201).json({ updateUser });
+        yield user.save();
+        // return only the edited fields, not the whole user including the password hash
+        res.status(201).json({
+            updateUser: {
+                id: user.id,
+                email: user.email,
+                active: user.active,
+                voice: user.voice,
+            },
+        });
     }
     catch (error) {
         console.error(`Error updating user ${id}:`, error);

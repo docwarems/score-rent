@@ -793,8 +793,16 @@ module.exports.updateUser_post = async (req: any, res: any) => {
     user.set("email", email || undefined);
     user.active = !!active;
     user.voice = voice;
-    const updateUser = await user.save();
-    res.status(201).json({ updateUser });
+    await user.save();
+    // return only the edited fields, not the whole user including the password hash
+    res.status(201).json({
+      updateUser: {
+        id: user.id,
+        email: user.email,
+        active: user.active,
+        voice: user.voice,
+      },
+    });
   } catch (error: any) {
     console.error(`Error updating user ${id}:`, error);
     if (error.code === 11000) {
