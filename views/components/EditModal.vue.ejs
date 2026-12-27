@@ -42,21 +42,39 @@ const EditModal = {
     }
   },
   emits: ['close', 'submit', 'user-search', 'choose-user', 'update:userSearchValue'],
-  computed: {
-    localEditFields() {
-      return this.editFields.map(field => ({
-        ...field,
-        localValue: field.value
-      }));
+  data() {
+    return {
+      // Edited values by field key; the fields passed by the parent are never modified
+      localValues: this.getFieldValues()
+    };
+  },
+  watch: {
+    show(show) {
+      // Discard unsaved edits of a previous session
+      if (show) {
+        this.localValues = this.getFieldValues();
+      }
+    },
+    editFields(newFields, oldFields) {
+      // Take over only values changed by the parent (e.g. chosen user) and keep other edits
+      newFields.forEach(field => {
+        const oldField = oldFields.find(f => f.key === field.key);
+        if (!oldField || oldField.value !== field.value) {
+          this.localValues[field.key] = field.value;
+        }
+      });
     }
   },
   methods: {
-    handleSubmit() {
+    getFieldValues() {
       const values = {};
       this.editFields.forEach(field => {
         values[field.key] = field.value;
       });
-      this.$emit('submit', values);
+      return values;
+    },
+    handleSubmit() {
+      this.$emit('submit', { ...this.localValues });
     },
     handleClose() {
       this.$emit('close');
@@ -68,10 +86,7 @@ const EditModal = {
       this.$emit('choose-user', userId);
     },
     updateField(key, value) {
-      const field = this.editFields.find(f => f.key === key);
-      if (field) {
-        field.value = value;
-      }
+      this.localValues[key] = value;
     }
   },
   template: `
@@ -110,14 +125,14 @@ const EditModal = {
                 <td v-for="field in editFields" :key="field.key">
                   <input 
                     v-if="field.type === 'checkbox'"
-                    :checked="field.value" 
+                    :checked="localValues[field.key]" 
                     @change="updateField(field.key, $event.target.checked)"
                     class="w3-check"
                     type="checkbox"
                   >
                   <select
                     v-else-if="field.type === 'select'"
-                    :value="field.value"
+                    :value="localValues[field.key]"
                     @change="updateField(field.key, $event.target.value)"
                     class="w3-select"
                   >
@@ -127,7 +142,7 @@ const EditModal = {
                   </select>
                   <input 
                     v-else
-                    :value="field.value" 
+                    :value="localValues[field.key]" 
                     @input="updateField(field.key, $event.target.value)"
                     class="w3-input"
                     :type="field.type || 'text'"
