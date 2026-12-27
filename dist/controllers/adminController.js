@@ -678,7 +678,8 @@ module.exports.updateUser_post = (req, res) => __awaiter(void 0, void 0, void 0,
     let user = yield User_1.User.findOne({ id });
     if (user) {
         // console.log("user found");
-        user.email = email;
+        // store a missing email as undefined: the unique sparse index would reject a second ""
+        user.set("email", email || undefined);
         user.active = !!active;
         user.voice = voice;
         user = yield user.save();
