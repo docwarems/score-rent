@@ -15,6 +15,7 @@ module.exports.checkouts_get = (req, res) => __awaiter(void 0, void 0, void 0, f
     res.render("checkouts-vue", {
         admin: false,
         signatures: JSON.stringify(yield (0, score_utils_1.getScoreTypes)()),
+        voiceOptions: JSON.stringify([]),
         filter: JSON.stringify({ signature: score_utils_1.SIGNATURE_ALL.id, checkedOut: false }),
         checkouts: undefined,
         error: undefined,

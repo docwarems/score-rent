@@ -1,0 +1,99 @@
+<script>
+// Requires EditModal.vue.ejs to be included before
+const UserEditModal = {
+  name: 'UserEditModal',
+  components: {
+    EditModal
+  },
+  props: {
+    show: {
+      type: Boolean,
+      required: true
+    },
+    user: {
+      type: Object,
+      default: null
+      // Format: { id: 'mi.suedka', email: 'a@b.de', active: true, voice: 'T' }
+    },
+    voiceOptions: {
+      type: Array,
+      required: true
+      // Format: [{ value: 'T', label: 'Tenor' }]
+    }
+  },
+  emits: ['close', 'updated'],
+  data() {
+    return {
+      success: false,
+      error: ''
+    };
+  },
+  computed: {
+    displayFields() {
+      return [{ key: 'userId', label: 'User Id', value: this.user?.id }];
+    },
+    editFields() {
+      return [
+        { key: 'email', label: 'E-Mail', value: this.user?.email, type: 'text' },
+        { key: 'active', label: 'Aktiv', value: this.user?.active, type: 'checkbox' },
+        {
+          key: 'voice',
+          label: 'Stimmgruppe',
+          value: this.user?.voice,
+          type: 'select',
+          options: this.voiceOptions
+        }
+      ];
+    }
+  },
+  watch: {
+    show() {
+      this.success = false;
+      this.error = '';
+    }
+  },
+  methods: {
+    async updateUser(values) {
+      this.success = false;
+      this.error = '';
+      try {
+        const res = await fetch('/admin/updateUser', {
+          method: 'POST',
+          body: JSON.stringify({
+            id: this.user.id,
+            email: values.email,
+            active: values.active,
+            voice: values.voice
+          }),
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        });
+        const data = await res.json();
+
+        if (data.errors) {
+          this.error = data.errors;
+        } else if (data.updateUser) {
+          this.success = true;
+          const { id, email, active, voice } = data.updateUser;
+          this.$emit('updated', { id, email, active, voice });
+        }
+      } catch (err) {
+        this.error = err.message;
+      }
+    }
+  },
+  template: `
+    <edit-modal
+      :show="show"
+      title="Benutzer bearbeiten"
+      :display-fields="displayFields"
+      :edit-fields="editFields"
+      :success-message="success ? 'Bearbeitung erfolgreich' : ''"
+      :error-message="error"
+      @close="$emit('close')"
+      @submit="updateUser"
+    ></edit-modal>
+  `
+};
+</script>

@@ -61,6 +61,55 @@ test("Show checkouts", async ({ page }) => {
   await page.keyboard.press("Backspace");
 });
 
+test("Edit user from checkouts list", async ({ page }) => {
+  // mock the API so that no real user is changed
+  const user = {
+    id: "mo.muster",
+    name: "Monika Mustermann",
+    namePlusVoice: "Monika Mustermann (S)",
+    email: "monika@example.com",
+    voice: "S",
+    active: true,
+  };
+  await page.route("**/admin/checkouts-vue", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await route.fulfill({
+      status: 201,
+      json: {
+        admin: true,
+        checkouts: [
+          { id: "1", scoreId: "TEST-1", user: { ...user } },
+          { id: "2", scoreId: "TEST-2", user: { ...user } },
+        ],
+      },
+    });
+  });
+  await page.route("**/admin/updateUser", async (route) => {
+    await route.fulfill({
+      status: 201,
+      json: { updateUser: route.request().postDataJSON() },
+    });
+  });
+
+  await page.goto("/admin/checkouts-vue");
+  await page.getByRole("button", { name: "Suchen", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Monika Mustermann (S)" })
+    .first()
+    .click();
+
+  const modal = page.locator(".w3-modal:visible");
+  await expect(modal.getByText("Benutzer bearbeiten")).toBeVisible();
+  await expect(modal.getByRole("textbox")).toHaveValue("monika@example.com");
+  await modal.getByRole("combobox").selectOption("A");
+  await modal.getByRole("button", { name: "OK" }).click();
+  await expect(modal.getByText("Bearbeitung erfolgreich")).toBeVisible();
+
+  // all checkouts of the user are updated
+  await expect(
+    page.getByRole("button", { name: "Monika Mustermann (A)" })
+  ).toHaveCount(2);
+});
 
 test("checkout/checkin with user QR Code", async ({ page }) => {
   // Listen for all console logs

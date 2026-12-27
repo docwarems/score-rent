@@ -619,7 +619,14 @@ export async function checkouts_vue(
             scoreExtId: score.extId,
             signature: score.signature,
             scoreState: score.state,
-            user: { id: checkout.userId, name: userName, namePlusVoice, email },
+            user: {
+              id: checkout.userId,
+              name: userName,
+              namePlusVoice,
+              email,
+              voice: user?.voice,
+              active: user?.active ?? true,
+            },
           });
         }
       }

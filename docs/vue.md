@@ -12,7 +12,7 @@ DONEs
   - edit comment
   - search user
   - choose user after search
-- Show user details
+- edit user (click on user name)
 - choose score signature and list checkouts
 - 'only open' checkbox
 - user filter

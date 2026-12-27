@@ -521,7 +521,7 @@ function checkouts_vue(res, signature, checkedOut, admin, userId, withCheckoutSh
             res.status(500).json({ error });
         }
         function getCheckoutsWithUser(scores, checkedOutScoreIdSet, onlyCheckedOut, onlyForUserId, onlyCheckoutSheet) {
-            var _a, _b;
+            var _a, _b, _c;
             return __awaiter(this, void 0, void 0, function* () {
                 const userMap = yield getUserMap(scores);
                 let checkouts = [];
@@ -553,7 +553,14 @@ function checkouts_vue(res, signature, checkedOut, admin, userId, withCheckoutSh
                                 scoreExtId: score.extId,
                                 signature: score.signature,
                                 scoreState: score.state,
-                                user: { id: checkout.userId, name: userName, namePlusVoice, email },
+                                user: {
+                                    id: checkout.userId,
+                                    name: userName,
+                                    namePlusVoice,
+                                    email,
+                                    voice: user === null || user === void 0 ? void 0 : user.voice,
+                                    active: (_c = user === null || user === void 0 ? void 0 : user.active) !== null && _c !== void 0 ? _c : true,
+                                },
                             });
                         }
                     }

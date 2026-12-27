@@ -7,6 +7,7 @@ const {
   requireAdmin,
 } = require("../middleware/authMiddleware");
 import { getScoreTypes } from "../utils/score-utils";
+import { getVoiceOptions } from "../models/User";
 
 export const admin = Router();
 
@@ -71,6 +72,7 @@ exports.admin.get("/checkouts-vue", async (req: any, res: any) =>
   res.render("checkouts-vue", {
     admin: true,
     signatures: JSON.stringify(await getScoreTypes()),
+    voiceOptions: JSON.stringify(getVoiceOptions()),
     filter: JSON.stringify({ signature: "", checkedOut: true }),
     checkouts: undefined,
     error: undefined,

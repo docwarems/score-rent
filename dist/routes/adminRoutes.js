@@ -14,6 +14,7 @@ const { Router } = require("express");
 const adminController = require("../controllers/adminController");
 const { requireAuth, checkUser, requireUserVerified, requireAdmin, } = require("../middleware/authMiddleware");
 const score_utils_1 = require("../utils/score-utils");
+const User_1 = require("../models/User");
 exports.admin = Router();
 // All routes require authentication and admin privileges
 exports.admin.get("*", requireAuth, requireAdmin);
@@ -60,6 +61,7 @@ exports.admin.get("/checkouts-vue", (req, res) => __awaiter(void 0, void 0, void
     return res.render("checkouts-vue", {
         admin: true,
         signatures: JSON.stringify(yield (0, score_utils_1.getScoreTypes)()),
+        voiceOptions: JSON.stringify((0, User_1.getVoiceOptions)()),
         filter: JSON.stringify({ signature: "", checkedOut: true }),
         checkouts: undefined,
         error: undefined,
