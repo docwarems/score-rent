@@ -208,6 +208,10 @@ export { incrementUserIdSuffix };
 userSchema.pre("save", async function (next: any) {
   // TODO: we must ensure that e-mail doesn't exist because we have no longer a unique constraint on email field because we need to be able to manually register users without email
 
+  // only signup and resend set a new token; other changes (e.g. by an admin) must not trigger an e-mail
+  this.$locals.sendVerificationEmail =
+    !!this.verificationToken && this.isModified("verificationToken");
+
   if (!this.isPasswordHashed) {
     const salt = await bcrypt.genSalt();
     this.password = await bcrypt.hash(this.password, salt);
@@ -218,8 +222,8 @@ userSchema.pre("save", async function (next: any) {
 
 // fire a function after doc saved to db
 userSchema.post("save", async function (doc: any, next: any) {
-  // for new registered users send verification e-mail
-  if (this.verificationToken) {
+  // send verification e-mail if requested by signup or resend
+  if (this.$locals.sendVerificationEmail) {
     await sendVerificationEmail(this);
   }
   next();

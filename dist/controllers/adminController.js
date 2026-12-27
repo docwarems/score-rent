@@ -691,6 +691,12 @@ module.exports.updateUser_post = (req, res) => __awaiter(void 0, void 0, void 0,
         }
         // store a missing email as undefined: the unique sparse index would reject a second ""
         user.set("email", email || undefined);
+        // An address entered by an admin counts as verified. Not for manually registered users:
+        // they share a common password until they set their own by password reset, which verifies them.
+        if (user.email && user.isModified("email") && !user.isManuallyRegistered) {
+            user.isVerified = true;
+            user.verificationToken = undefined;
+        }
         user.active = !!active;
         user.voice = voice;
         yield user.save();
