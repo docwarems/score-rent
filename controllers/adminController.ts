@@ -626,6 +626,7 @@ export async function checkouts_vue(
               email,
               voice: user?.voice,
               active: user?.active ?? true,
+              exists: !!user, // false if there is no user record for the checkout's user id
             },
           });
         }

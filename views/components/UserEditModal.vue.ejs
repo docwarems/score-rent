@@ -13,7 +13,8 @@ const UserEditModal = {
     user: {
       type: Object,
       default: null
-      // Format: { id: 'mi.suedka', email: 'a@b.de', active: true, voice: 'T' }
+      // Format: { id: 'mi.suedka', email: 'a@b.de', active: true, voice: 'T', exists: true }
+      // exists: optional; false if a checkout refers to a user id without user record
     },
     voiceOptions: {
       type: Array,
@@ -29,6 +30,9 @@ const UserEditModal = {
     };
   },
   computed: {
+    userMissing() {
+      return this.user?.exists === false;
+    },
     displayFields() {
       return [{ key: 'userId', label: 'User Id', value: this.user?.id }];
     },
@@ -85,7 +89,7 @@ const UserEditModal = {
   },
   template: `
     <edit-modal
-      :show="show"
+      :show="show && !userMissing"
       title="Benutzer bearbeiten"
       :display-fields="displayFields"
       :edit-fields="editFields"
@@ -94,6 +98,20 @@ const UserEditModal = {
       @close="$emit('close')"
       @submit="updateUser"
     ></edit-modal>
+
+    <div class="w3-modal" :style="{ display: show && userMissing ? 'block' : 'none' }">
+      <div class="w3-modal-content">
+        <div class="w3-container">
+          <span @click="$emit('close')" class="w3-button w3-display-topright">&times;</span>
+          <h3>Benutzer bearbeiten</h3>
+          <p>User Id: {{ user?.id }}</p>
+          <p>
+            Zu dieser Id gibt es keinen Benutzer. Bitte zuerst
+            <a href="/signup-user">registrieren</a>.
+          </p>
+        </div>
+      </div>
+    </div>
   `
 };
 </script>

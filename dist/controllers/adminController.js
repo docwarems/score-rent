@@ -560,6 +560,7 @@ function checkouts_vue(res, signature, checkedOut, admin, userId, withCheckoutSh
                                     email,
                                     voice: user === null || user === void 0 ? void 0 : user.voice,
                                     active: (_c = user === null || user === void 0 ? void 0 : user.active) !== null && _c !== void 0 ? _c : true,
+                                    exists: !!user, // false if there is no user record for the checkout's user id
                                 },
                             });
                         }
